@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Sign Up - Course Registration{% endblock %}
+
+{% block content %}
+<div class="container-fluid vh-100 d-flex align-items-center justify-content-center">
+    <div class="row w-100">
+        <div class="col-md-4 mx-auto">
+            <div class="card shadow floating">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-user-plus text-success floating" style="font-size: 4rem;"></i>
+                        <h2 class="mt-3 fw-bold bg-gradient text-success">Create Account</h2>
+                        <p class="text-muted">Register for our course</p>
+                        <div class="progress mb-3" style="height: 3px;">
+                            <div class="progress-bar bg-success" style="width: 100%; animation: slideInLeft 1s ease-out;"></div>
+                        </div>
+                    </div>
+                    
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+                    
+                    <form method="POST" id="signupForm">
+                        <div class="mb-3">
+                            <label for="username" class="form-label">Username</label>
+                            <input type="text" class="form-control" id="username" name="username" required minlength="3">
+                            <div class="invalid-feedback">Username must be at least 3 characters long.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="password" name="password" required minlength="6">
+                                <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                    <i class="bi bi-eye" id="toggleIcon"></i>
+                                </button>
+                            </div>
+                            <div class="invalid-feedback">Password must be at least 6 characters long.</div>
+                            <div class="form-text">Choose a strong password with at least 6 characters.</div>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 mb-3" id="signupBtn">
+                            <i class="bi bi-person-check me-2"></i>Create Account
+                        </button>
+                    </form>
+                    
+                    <div class="text-center">
+                        <p class="mb-0">Already have an account? <a href="/" class="text-decoration-none">Sign in</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('signupForm').addEventListener('submit', function(e) {
+    const button = document.getElementById('signupBtn');
+    
+    // Validate form
+    if (!this.checkValidity()) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.classList.add('was-validated');
+        return;
+    }
+    
+    showLoading(button, 'Creating account...');
+});
+
+// Password visibility toggle
+document.getElementById('togglePassword').addEventListener('click', function() {
+    const passwordField = document.getElementById('password');
+    const toggleIcon = document.getElementById('toggleIcon');
+    
+    if (passwordField.type === 'password') {
+        passwordField.type = 'text';
+        toggleIcon.className = 'bi bi-eye-slash';
+    } else {
+        passwordField.type = 'password';
+        toggleIcon.className = 'bi bi-eye';
+    }
+});
+
+// Real-time validation with enhanced feedback
+document.querySelectorAll('input[type="text"], input[type="password"]').forEach(input => {
+    input.addEventListener('input', function() {
+        const isValid = this.checkValidity();
+        
+        if (this.value.trim()) {
+            if (isValid) {
+                this.classList.remove('is-invalid');
+                this.classList.add('is-valid');
+            } else {
+                this.classList.remove('is-valid');
+                this.classList.add('is-invalid');
+            }
+        } else {
+            this.classList.remove('is-valid', 'is-invalid');
+        }
+        
+        // Password strength indicator
+        if (this.id === 'password') {
+            updatePasswordStrength(this.value);
+        }
+    });
+});
+
+function updatePasswordStrength(password) {
+    const strengthIndicator = document.getElementById('password-strength') || createPasswordStrength();
+    let strength = 0;
+    let text = '';
+    let color = '';
+    
+    if (password.length >= 6) strength++;
+    if (password.match(/[a-z]/)) strength++;
+    if (password.match(/[A-Z]/)) strength++;
+    if (password.match(/[0-9]/)) strength++;
+    if (password.match(/[^a-zA-Z0-9]/)) strength++;
+    
+    switch(strength) {
+        case 0:
+        case 1:
+            text = 'Weak';
+            color = 'danger';
+            break;
+        case 2:
+        case 3:
+            text = 'Medium';
+            color = 'warning';
+            break;
+        case 4:
+        case 5:
+            text = 'Strong';
+            color = 'success';
+            break;
+    }
+    
+    if (password.length > 0) {
+        strengthIndicator.innerHTML = `
+            <div class="progress" style="height: 4px; margin-top: 5px;">
+                <div class="progress-bar bg-${color}" style="width: ${(strength/5)*100}%"></div>
+            </div>
+            <small class="text-${color} d-block mt-1">Password strength: ${text}</small>
+        `;
+        strengthIndicator.style.display = 'block';
+    } else {
+        strengthIndicator.style.display = 'none';
+    }
+}
+
+function createPasswordStrength() {
+    const indicator = document.createElement('div');
+    indicator.id = 'password-strength';
+    indicator.className = 'mt-2';
+    document.getElementById('password').parentNode.parentNode.appendChild(indicator);
+    return indicator;
+}
+
+// Enhanced alert animations
+document.addEventListener('DOMContentLoaded', function() {
+    const alerts = document.querySelectorAll('.alert');
+    alerts.forEach(function(alert) {
+        alert.style.animation = 'slideInDown 0.5s ease-out';
+    });
+});
+</script>
+
+<style>
+@keyframes slideInDown {
+    from {
+        transform: translateY(-100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.was-validated .form-control:invalid {
+    border-color: #dc3545;
+}
+
+.was-validated .form-control:valid {
+    border-color: #198754;
+}
+</style>
+{% endblock %}

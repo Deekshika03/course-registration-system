@@ -1,0 +1,386 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard - Course Registration{% endblock %}
+
+{% block content %}
+<nav class="navbar navbar-expand-lg" style="background: #ffffff; border-bottom: 1px solid #e9ecef;">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="#" style="color: #1a365d;">
+            <i class="fas fa-university me-2"></i>University Portal
+        </a>
+        <div class="navbar-nav ms-auto align-items-center">
+            <span class="navbar-text me-4" style="color: #4a5568;">
+                Welcome, <strong>{{ session.username }}</strong>
+            </span>
+            <a href="/logout" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-sign-out-alt me-1"></i>Logout
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card border stat-card" style="border-color: #e2e8f0 !important;">
+                <div class="card-body text-center py-4">
+                    <div class="mb-3">
+                        <i class="fas fa-book-open" style="font-size: 2rem; color: #3182ce;"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1" style="color: #1a202c;">{{ enrolled_courses|length }}</h3>
+                    <p class="text-muted mb-0 small">Enrolled Courses</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card border stat-card" style="border-color: #e2e8f0 !important;">
+                <div class="card-body text-center py-4">
+                    <div class="mb-3">
+                        <i class="fas fa-award" style="font-size: 2rem; color: #38a169;"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1" style="color: #1a202c;">{{ enrolled_courses|sum(attribute='credits') }}</h3>
+                    <p class="text-muted mb-0 small">Total Credits</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card border stat-card" style="border-color: #e2e8f0 !important;">
+                <div class="card-body text-center py-4">
+                    <div class="mb-3">
+                        <i class="fas fa-list-alt" style="font-size: 2rem; color: #805ad5;"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1" style="color: #1a202c;">{{ available_courses|length }}</h3>
+                    <p class="text-muted mb-0 small">Available Courses</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card border stat-card" style="border-color: #e2e8f0 !important;">
+                <div class="card-body text-center py-4">
+                    <div class="mb-3">
+                        <i class="fas fa-chart-line" style="font-size: 2rem; color: #d69e2e;"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1" style="color: #1a202c;">{{ ((enrolled_courses|length / (enrolled_courses|length + available_courses|length)) * 100)|round|int if (enrolled_courses|length + available_courses|length) > 0 else 0 }}%</h3>
+                    <p class="text-muted mb-0 small">Progress</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Chart Section -->
+    {% if enrolled_courses %}
+    <div class="row mb-4">
+        <div class="col-md-6 mb-4">
+            <div class="card border" style="border-color: #e2e8f0 !important;">
+                <div class="card-header bg-light border-bottom py-3">
+                    <h6 class="mb-0 fw-semibold" style="color: #4a5568;">
+                        <i class="fas fa-chart-bar me-2"></i>Credits by Category
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <canvas id="creditsChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card border" style="border-color: #e2e8f0 !important;">
+                <div class="card-header bg-light border-bottom py-3">
+                    <h6 class="mb-0 fw-semibold" style="color: #4a5568;">
+                        <i class="fas fa-chart-pie me-2"></i>Course Distribution
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <canvas id="distributionChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card border" style="border-color: #e2e8f0 !important;">
+                <div class="card-header bg-light border-bottom py-3">
+                    <h6 class="mb-0 fw-semibold" style="color: #4a5568;">
+                        <i class="fas fa-plus-circle me-2"></i>Available Courses
+                    </h6>
+                </div>
+                <div class="card-body p-0">
+                    {% if available_courses %}
+                        <div class="p-3">
+                            {% for course in available_courses %}
+                            <div class="card mb-3 border">
+                                <div class="card-body">
+                                    <div class="row align-items-center">
+                                        <div class="col-md-8">
+                                            <div class="d-flex align-items-center mb-2">
+                                                <i class="{{ get_course_icon(course.code) }} text-primary me-2"></i>
+                                                <span class="badge bg-secondary me-2">{{ course.code }}</span>
+                                                <h6 class="mb-0 fw-bold">{{ course.name }}</h6>
+                                                <span class="badge bg-info ms-auto">{{ course.credits }} Credits</span>
+                                            </div>
+                                            <p class="text-muted mb-0 small">{{ course.description }}</p>
+                                        </div>
+                                        <div class="col-md-4 text-end">
+                                            <button onclick="registerCourse({{ course.id }}, '{{ course.name }}', '{{ course.code }}')" class="btn btn-primary btn-sm register-btn" data-course-id="{{ course.id }}">
+                                                <i class="fas fa-plus me-1"></i>Enroll
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="p-4 text-center text-muted">
+                            <i class="bi bi-check-circle" style="font-size: 2rem;"></i>
+                            <p class="mt-2 mb-0">You're registered for all available courses!</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card border" style="border-color: #e2e8f0 !important;">
+                <div class="card-header bg-light border-bottom py-3">
+                    <h6 class="mb-0 fw-semibold" style="color: #4a5568;">
+                        <i class="fas fa-bookmark me-2"></i>My Enrolled Courses
+                    </h6>
+                </div>
+                <div class="card-body p-0">
+                    {% if enrolled_courses %}
+                        <div class="p-3">
+                            {% for course in enrolled_courses %}
+                            <div class="card mb-3 border">
+                                <div class="card-body">
+                                    <div class="row align-items-center">
+                                        <div class="col-md-8">
+                                            <div class="d-flex align-items-center mb-2">
+                                                <i class="{{ get_course_icon(course.code) }} text-success me-2"></i>
+                                                <span class="badge bg-success me-2">{{ course.code }}</span>
+                                                <h6 class="mb-0 fw-bold">{{ course.name }}</h6>
+                                                <span class="badge bg-warning text-dark ms-auto">{{ course.credits }} Credits</span>
+                                            </div>
+                                            <p class="text-muted mb-0 small">{{ course.description }}</p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="row">
+                                                <div class="col-6">
+                                                    <small class="text-muted d-block mb-1">Learning</small>
+                                                    <a href="/learn/{{ course.code }}" class="btn btn-success btn-sm w-100">
+                                                        <i class="fas fa-play me-1"></i>Start
+                                                    </a>
+                                                </div>
+                                                <div class="col-6">
+                                                    <small class="text-muted d-block mb-1">Quiz</small>
+                                                    <a href="/quiz/{{ course.id }}" class="btn btn-warning btn-sm w-100">
+                                                        <i class="fas fa-question-circle me-1"></i>Take
+                                                    </a>
+                                                </div>
+                                            </div>
+                                            <div class="mt-2">
+                                                <button onclick="dropCourse('{{ course.code }}', '{{ course.name }}')" class="btn btn-outline-danger btn-sm w-100 drop-btn" data-course-code="{{ course.code }}">
+                                                    <i class="fas fa-times me-1"></i>Drop Course
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="card-footer bg-light">
+                            <small class="text-muted">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Total Credits: {{ enrolled_courses|sum(attribute='credits') }}
+                            </small>
+                        </div>
+                    {% else %}
+                        <div class="p-4 text-center text-muted">
+                            <i class="bi bi-book" style="font-size: 2rem;"></i>
+                            <p class="mt-2 mb-0">No courses enrolled yet. Register for courses to get started!</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function registerCourse(courseId, courseName, courseCode) {
+    window.location.href = `/register/${courseId}`;
+}
+
+function dropCourse(courseCode, courseName) {
+    if (confirm(`Are you sure you want to drop ${courseName}?`)) {
+        window.location.href = `/drop/${courseCode}`;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeCharts();
+});
+
+function initializeCharts() {
+    // Credits by Category Chart
+    const creditsCtx = document.getElementById('creditsChart');
+    if (creditsCtx) {
+        const enrolledCourses = {{ enrolled_courses_json|tojson }};
+        const categories = {};
+        
+        enrolledCourses.forEach(course => {
+            const category = course.code.match(/^[A-Z]+/)[0];
+            categories[category] = (categories[category] || 0) + course.credits;
+        });
+        
+        new Chart(creditsCtx, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(categories),
+                datasets: [{
+                    label: 'Credits',
+                    data: Object.values(categories),
+                    backgroundColor: [
+                        '#0d6efd', '#198754', '#dc3545', '#ffc107',
+                        '#6f42c1', '#fd7e14', '#20c997', '#6c757d'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { stepSize: 1 }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Course Distribution Chart
+    const distributionCtx = document.getElementById('distributionChart');
+    if (distributionCtx) {
+        const enrolledCourses = {{ enrolled_courses_json|tojson }};
+        const categories = {};
+        
+        enrolledCourses.forEach(course => {
+            const category = course.code.match(/^[A-Z]+/)[0];
+            categories[category] = (categories[category] || 0) + 1;
+        });
+        
+        new Chart(distributionCtx, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(categories),
+                datasets: [{
+                    data: Object.values(categories),
+                    backgroundColor: [
+                        '#0d6efd', '#198754', '#dc3545', '#ffc107',
+                        '#6f42c1', '#fd7e14', '#20c997', '#6c757d'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+}
+</script>
+
+<style>
+body {
+    background-color: #f7fafc;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.btn:disabled {
+    opacity: 0.6;
+}
+
+.stat-card {
+    border-radius: 6px;
+}
+
+.table-hover tbody tr:hover {
+    background-color: #f7fafc;
+}
+
+.card {
+    border-radius: 6px;
+}
+
+.table th {
+    background-color: #f7fafc;
+    border-top: none;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #718096;
+}
+
+.table th, .table td {
+    vertical-align: middle;
+    padding: 0.875rem 0.75rem;
+    border-color: #e2e8f0;
+}
+
+.badge {
+    white-space: nowrap;
+    font-weight: 500;
+    font-size: 0.75rem;
+}
+
+.btn-sm {
+    white-space: nowrap;
+    font-weight: 500;
+    border-radius: 4px;
+    font-size: 0.875rem;
+}
+
+.navbar-brand {
+    font-size: 1.25rem;
+}
+
+.container {
+    max-width: 1200px;
+}
+
+h3, h6 {
+    font-weight: 600;
+}
+
+.text-muted {
+    color: #718096 !important;
+}
+</style>
+{% endblock %}

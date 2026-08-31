@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz - {{ course.name }}{% endblock %}
+
+{% block content %}
+<nav class="navbar navbar-expand-lg" style="background: #ffffff; border-bottom: 1px solid #e9ecef;">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/dashboard" style="color: #1a365d;">
+            <i class="fas fa-university me-2"></i>University Portal
+        </a>
+        <div class="navbar-nav ms-auto">
+            <a href="/dashboard" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header bg-warning text-dark">
+            <h5 class="mb-0"><i class="fas fa-question-circle me-2"></i>{{ quiz.title }}</h5>
+            <small>Course: {{ course.name }} ({{ course.code }})</small>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="/submit_quiz/{{ quiz.id }}" id="quizForm">
+                {% for i, question in enumerate(questions) %}
+                <div class="question-block border p-3 mb-4">
+                    <h6 class="mb-3">{{ i + 1 }}. {{ question.question }}</h6>
+                    {% for j, option in enumerate(question.options) %}
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="answer_{{ i }}" value="{{ j }}" id="q{{ i }}_{{ j }}" required>
+                        <label class="form-check-label" for="q{{ i }}_{{ j }}">
+                            {{ ['A', 'B', 'C', 'D'][j] }}. {{ option }}
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+                
+                <div class="text-center">
+                    <button type="submit" class="btn btn-warning btn-lg" onclick="return confirm('Are you sure you want to submit the quiz?')">
+                        <i class="fas fa-paper-plane me-2"></i>Submit Quiz
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

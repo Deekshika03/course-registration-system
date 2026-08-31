@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.name }} - Content Management{% endblock %}
+
+{% block content %}
+<nav class="navbar navbar-expand-lg" style="background: #ffffff; border-bottom: 1px solid #e9ecef;">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/admin" style="color: #1a365d;">
+            <i class="fas fa-university me-2"></i>Admin Portal
+        </a>
+        <div class="navbar-nav ms-auto align-items-center">
+            <span class="navbar-text me-4" style="color: #4a5568;">
+                Welcome, <strong>{{ session.username }}</strong>
+            </span>
+            <a href="/admin" class="btn btn-outline-secondary btn-sm me-2">
+                <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+            </a>
+            <a href="/logout" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-sign-out-alt me-1"></i>Logout
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card border" style="border-color: #e2e8f0 !important;">
+                <div class="card-header bg-light border-bottom py-3">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h4 class="mb-0 fw-bold" style="color: #1a202c;">{{ course.name }} Content</h4>
+                            <p class="mb-0 text-muted">{{ course.code }} • Manage learning materials</p>
+                        </div>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addContentModal">
+                            <i class="fas fa-plus me-1"></i>Add Content
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-4">
+                    {% if content_items %}
+                        <div class="row">
+                            {% for item in content_items %}
+                            <div class="col-md-6 mb-4">
+                                <div class="card border h-100">
+                                    <div class="card-body">
+                                        <h6 class="fw-bold text-primary mb-3">
+                                            <i class="fas fa-book-open me-2"></i>{{ item.title }}
+                                        </h6>
+                                        <p class="text-muted mb-0">{{ item.content }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-book text-muted" style="font-size: 3rem;"></i>
+                            <h5 class="mt-3 text-muted">No content added yet</h5>
+                            <p class="text-muted">Add learning materials for students to access.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Content Modal -->
+<div class="modal fade" id="addContentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Learning Content</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="/admin/add_content/{{ course.id }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Topic Title</label>
+                        <input type="text" class="form-control" id="title" name="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="content" class="form-label">Content Description</label>
+                        <textarea class="form-control" id="content" name="content" rows="4" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Content</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+body {
+    background-color: #f7fafc;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.card {
+    border-radius: 6px;
+}
+
+.btn-sm {
+    font-weight: 500;
+    border-radius: 4px;
+    font-size: 0.875rem;
+}
+
+h4, h5, h6 {
+    font-weight: 600;
+}
+
+.text-muted {
+    color: #718096 !important;
+}
+</style>
+{% endblock %}
